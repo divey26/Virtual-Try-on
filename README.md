@@ -1,3 +1,73 @@
+# HR-VITON: High-Resolution Virtual Try-On
+
+A virtual try-on application that allows users to visualize how clothing items would look on different people using a high-resolution virtual try-on model.
+
+## Features
+
+- Interactive GUI for selecting person and clothing images
+- Real-time virtual try-on visualization
+- High-resolution output generation
+- Support for various clothing types and poses
+
+## Requirements
+
+- Python 3.7+
+- PyTorch
+- CUDA (for GPU acceleration)
+- Other dependencies listed in `requirements.txt`
+
+## Installation
+
+1. Clone the repository:
+```bash
+git clone https://github.com/yourusername/HR-VITON.git
+cd HR-VITON
+```
+
+2. Create and activate a virtual environment:
+```bash
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+```
+
+3. Install dependencies:
+```bash
+pip install -r requirements.txt
+```
+
+4. Download the required model checkpoints and place them in the appropriate directories.
+
+## Usage
+
+1. Run the application:
+```bash
+python try_on_ui.py
+```
+
+2. In the GUI:
+   - Select a person image from the left panel
+   - Select a clothing item from the right panel
+   - Click "Try On!" to generate the result
+   - View the result in the preview window
+   - Use "Open Output Folder" to access saved images
+
+## Project Structure
+
+- `try_on_ui.py`: Main GUI application
+- `test_generator.py`: Core try-on generation logic
+- `networks/`: Neural network model definitions
+- `data/`: Dataset and test images
+- `output/`: Generated results
+
+## License
+
+[Your chosen license]
+
+## Acknowledgments
+
+- Based on the HR-VITON architecture
+- Uses various open-source components and datasets
+
 # HR-VITON &mdash; Official PyTorch Implementation
 <!-- This repository contains a PyTorch implementation for our paper "High-Resolution Virtual Try-On with Misalignment and Occlusion-Handled Conditions". -->
 
