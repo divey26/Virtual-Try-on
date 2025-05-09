@@ -30,7 +30,7 @@ def get_opt():
     parser.add_argument('-b', '--batch-size', type=int, default=1)
     parser.add_argument('--fp16', action='store_true', help='use amp')
     # Cuda availability
-    parser.add_argument('--cuda',default=False, help='cuda or cpu')
+    parser.add_argument('--cuda', action='store_true', help='use cuda')
 
     parser.add_argument('--test_name', type=str, default='test', help='test name')
     parser.add_argument("--dataroot", default="./data/zalando-hd-resize")
@@ -74,18 +74,16 @@ def get_opt():
     opt = parser.parse_args()
     return opt
 
-def load_checkpoint_G(model, checkpoint_path,opt):
+def load_checkpoint(model, checkpoint_path,opt):
     if not os.path.exists(checkpoint_path):
         print("Invalid path!")
         return
-    state_dict = torch.load(checkpoint_path)
+    state_dict = torch.load(checkpoint_path, map_location='cpu')
     new_state_dict = OrderedDict([(k.replace('ace', 'alias').replace('.Spade', ''), v) for (k, v) in state_dict.items()])
     new_state_dict._metadata = OrderedDict([(k.replace('ace', 'alias').replace('.Spade', ''), v) for (k, v) in state_dict._metadata.items()])
     model.load_state_dict(new_state_dict, strict=True)
-    if opt.cuda :
+    if opt.cuda and torch.cuda.is_available():
         model.cuda()
-
-
 
 def test(opt, test_loader, tocg, generator):
     gauss = tgm.image.GaussianBlur((15, 15), (3, 3))
@@ -125,7 +123,7 @@ def test(opt, test_loader, tocg, generator):
                 densepose = inputs['densepose'].cuda()
                 im = inputs['image']
                 input_label, input_parse_agnostic = label.cuda(), parse_agnostic.cuda()
-                pre_clothes_mask = torch.FloatTensor((pre_clothes_mask.detach().cpu().numpy() > 0.5).astype(np.float)).cuda()
+                pre_clothes_mask = torch.FloatTensor((pre_clothes_mask.detach().cpu().numpy() > 0.5).astype(float)).cuda()
             else :
                 pose_map = inputs['pose']
                 pre_clothes_mask = inputs['cloth_mask'][opt.datasetting]
@@ -136,7 +134,7 @@ def test(opt, test_loader, tocg, generator):
                 densepose = inputs['densepose']
                 im = inputs['image']
                 input_label, input_parse_agnostic = label, parse_agnostic
-                pre_clothes_mask = torch.FloatTensor((pre_clothes_mask.detach().cpu().numpy() > 0.5).astype(np.float))
+                pre_clothes_mask = torch.FloatTensor((pre_clothes_mask.detach().cpu().numpy() > 0.5).astype(float))
 
 
 
@@ -160,9 +158,9 @@ def test(opt, test_loader, tocg, generator):
             
             # warped cloth mask one hot
             if opt.cuda :
-                warped_cm_onehot = torch.FloatTensor((warped_clothmask_paired.detach().cpu().numpy() > 0.5).astype(np.float)).cuda()
+                warped_cm_onehot = torch.FloatTensor((warped_clothmask_paired.detach().cpu().numpy() > 0.5).astype(float)).cuda()
             else :
-                warped_cm_onehot = torch.FloatTensor((warped_clothmask_paired.detach().cpu().numpy() > 0.5).astype(np.float))
+                warped_cm_onehot = torch.FloatTensor((warped_clothmask_paired.detach().cpu().numpy() > 0.5).astype(float))
 
             if opt.clothmask_composition != 'no_composition':
                 if opt.clothmask_composition == 'detach':
@@ -242,7 +240,8 @@ def main():
     opt = get_opt()
     print(opt)
     print("Start to test %s!")
-    os.environ["CUDA_VISIBLE_DEVICES"] = opt.gpu_ids
+    if opt.cuda:
+        os.environ["CUDA_VISIBLE_DEVICES"] = opt.gpu_ids
     
     # create test dataset & loader
     test_dataset = CPDatasetTest(opt)
@@ -266,7 +265,7 @@ def main():
        
     # Load Checkpoint
     load_checkpoint(tocg, opt.tocg_checkpoint,opt)
-    load_checkpoint_G(generator, opt.gen_checkpoint,opt)
+    load_checkpoint(generator, opt.gen_checkpoint,opt)
 
     # Train
     test(opt, test_loader, tocg, generator)
